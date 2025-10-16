@@ -18,7 +18,18 @@ class Auth extends BaseController
     public function register()
     {
         if ($this->session->get('isLoggedIn') === true) {
-            return redirect()->to(uri: base_url(relativePath: 'dashboard'));
+            // Redirect to role-specific dashboard if already logged in
+            $userRole = $this->session->get('role');
+            switch ($userRole) {
+                case 'admin':
+                    return redirect()->to(base_url('admin/dashboard'));
+                case 'teacher':
+                    return redirect()->to(base_url('teacher/dashboard'));
+                case 'student':
+                    return redirect()->to(base_url('announcements'));
+                default:
+                    return redirect()->to(base_url('announcements'));
+            }
         }
 
         if ($this->request->getMethod() === 'POST') {
@@ -51,39 +62,50 @@ class Auth extends BaseController
                 ]
             ];
 
-            if ($this->validate(rules: $rules, messages: $messages)) {
+            if ($this->validate($rules, $messages)) {
                 
-                $hashedPassword = password_hash(password: $this->request->getPost(index: 'password'), algo: PASSWORD_DEFAULT);
+                $hashedPassword = password_hash($this->request->getPost('password'), PASSWORD_DEFAULT);
                 
                 $userData = [
-                    'name'       => $this->request->getPost(index: 'name'),
-                    'email'      => $this->request->getPost(index: 'email'),
+                    'name'       => $this->request->getPost('name'),
+                    'email'      => $this->request->getPost('email'),
                     'password'   => $hashedPassword,
                     'role'       => 'student',
-                    'created_at' => date(format: 'Y-m-d H:i:s'),
-                    'updated_at' => date(format: 'Y-m-d H:i:s')
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s')
                 ];
 
-                $builder = $this->db->table(tableName: 'users');
+                $builder = $this->db->table('users');
                 
-                if ($builder->insert(set: $userData)) {
-                    $this->session->setFlashdata(data: 'success', value: 'Registration successful! Please login with your credentials.');
-                    return redirect()->to(uri: base_url(relativePath: 'login'));
+                if ($builder->insert($userData)) {
+                    $this->session->setFlashdata('success', 'Registration successful! Please login with your credentials.');
+                    return redirect()->to(base_url('login'));
                 } else {
-                    $this->session->setFlashdata(data: 'error', value: 'Registration failed. Please try again.');
+                    $this->session->setFlashdata('error', 'Registration failed. Please try again.');
                 }
             } else {
-                $this->session->setFlashdata(data: 'errors', value: $this->validation->getErrors());
+                $this->session->setFlashdata('errors', $this->validation->getErrors());
             }
         }
 
-        return view(name: 'auth/register');
+        return view('auth/register');
     }
 
     public function login()
     {
         if ($this->session->get('isLoggedIn') === true) {
-            return redirect()->to(uri: base_url(relativePath: 'dashboard'));
+            // Redirect to role-specific dashboard if already logged in
+            $userRole = $this->session->get('role');
+            switch ($userRole) {
+                case 'admin':
+                    return redirect()->to(base_url('admin/dashboard'));
+                case 'teacher':
+                    return redirect()->to(base_url('teacher/dashboard'));
+                case 'student':
+                    return redirect()->to(base_url('announcements'));
+                default:
+                    return redirect()->to(base_url('announcements'));
+            }
         }
 
         if ($this->request->getMethod() === 'POST') {
@@ -103,14 +125,14 @@ class Auth extends BaseController
                 ]
             ];
 
-            if ($this->validate(rules: $rules, messages: $messages)) {
-                $email = $this->request->getPost(index: 'email');
-                $password = $this->request->getPost(index: 'password');
+            if ($this->validate($rules, $messages)) {
+                $email = $this->request->getPost('email');
+                $password = $this->request->getPost('password');
 
-                $builder = $this->db->table(tableName: 'users');
-                $user = $builder->where(key: 'email', value: $email)->get()->getRowArray();
+                $builder = $this->db->table('users');
+                $user = $builder->where('email', $email)->get()->getRowArray();
 
-                if ($user && password_verify(password: $password, hash: $user['password'])) {
+                if ($user && password_verify($password, $user['password'])) {
                     
                     $sessionData = [
                         'userID'     => $user['id'],
@@ -120,44 +142,55 @@ class Auth extends BaseController
                         'isLoggedIn' => true
                     ];
 
-                    $this->session->set(data: $sessionData);
+                    $this->session->set($sessionData);
                     
-                    $this->session->setFlashdata(data: 'success', value: 'Welcome back, ' . $user['name'] . '!');
-                    return redirect()->to(uri: base_url(relativePath: 'dashboard'));
+                    $this->session->setFlashdata('success', 'Welcome back, ' . $user['name'] . '!');
+                    
+                    // Role-based redirection
+                    switch ($user['role']) {
+                        case 'admin':
+                            return redirect()->to(base_url('admin/dashboard'));
+                        case 'teacher':
+                            return redirect()->to(base_url('teacher/dashboard'));
+                        case 'student':
+                            return redirect()->to(base_url('announcements'));
+                        default:
+                            return redirect()->to(base_url('dashboard'));
+                    }
                     
                 } else {
-                    $this->session->setFlashdata(data: 'error', value: 'Invalid email or password.');
+                    $this->session->setFlashdata('error', 'Invalid email or password.');
                 }
             } else {
-                $this->session->setFlashdata(data: 'errors', value: $this->validation->getErrors());
+                $this->session->setFlashdata('errors', $this->validation->getErrors());
             }
         }
 
-        return view(name: 'auth/login');
+        return view('auth/login');
     }
 
     public function logout()
     {
-        $this->session->setFlashdata(data: 'success', value: 'You have been logged out successfully.');
+        $this->session->setFlashdata('success', 'You have been logged out successfully.');
         $this->session->destroy();
-        return redirect()->to(uri: base_url(relativePath: 'login'));
+        return redirect()->to(base_url('login'));
     }
 
     public function dashboard()
     {
         if ($this->session->get('isLoggedIn') !== true) {
-            $this->session->setFlashdata(data: 'error', value: 'Please login to access the dashboard.');
-            return redirect()->to(uri: base_url(relativePath: 'login'));
+            $this->session->setFlashdata('error', 'Please login to access the dashboard.');
+            return redirect()->to(base_url('login'));
         }
 
-        $userRole = $this->session->get(key: 'role');
+        $userRole = $this->session->get('role');
         
         $baseData = [
             'user' => [
-                'userID' => $this->session->get(key: 'userID'),
-                'name'   => $this->session->get(key: 'name'),
-                'email'  => $this->session->get(key: 'email'),
-                'role'   => $this->session->get(key: 'role')
+                'userID' => $this->session->get('userID'),
+                'name'   => $this->session->get('name'),
+                'email'  => $this->session->get('email'),
+                'role'   => $this->session->get('role')
             ]
         ];
 
