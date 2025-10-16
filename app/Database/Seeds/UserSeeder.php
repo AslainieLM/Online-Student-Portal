@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Database\Seeds;
+
+use CodeIgniter\Database\Seeder;
+
+class UserSeeder extends Seeder
+{
+    public function run()
+    {
+        // Users data
+        $users = [
+            [
+                'name'    => 'aslainie_lm',
+                'email'       => 'aslainie@gmail.com',
+                'password'    => password_hash('aslainie', PASSWORD_DEFAULT),
+                'role'        => 'admin',
+                'created_at'  => date('Y-m-d H:i:s'),
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ],
+            [
+                'name'    => 'norami_marohombsar',
+                'email'       => 'norami@gmail.com',
+                'password'    => password_hash('norami', PASSWORD_DEFAULT),
+                'role'        => 'teacher',
+                'created_at'  => date('Y-m-d H:i:s'),
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ],
+            [
+                'name'    => 'baikan_lampac',
+                'email'       => 'baikan@gmail.com',
+                'password'    => password_hash('baikan', PASSWORD_DEFAULT),
+                'role'        => 'student',
+                'created_at'  => date('Y-m-d H:i:s'),
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ],
+            [
+                'name'    => 'amarah_tador',
+                'email'       => 'amarah@gmail.com',
+                'password'    => password_hash('amarah', PASSWORD_DEFAULT),
+                'role'        => 'teacher',
+                'created_at'  => date('Y-m-d H:i:s'),
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ],
+            [
+                'name'    => 'anisah_lampac',
+                'email'       => 'anisah@gmail.com',
+                'password'    => password_hash('anisah', PASSWORD_DEFAULT),
+                'role'        => 'student',
+                'created_at'  => date('Y-m-d H:i:s'),
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ],
+
+        ];
+
+        $this->db->table('users')->insertBatch($users);
+    }
+}
